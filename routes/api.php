@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\WantedItemController;
@@ -13,12 +14,17 @@ use App\Http\Controllers\Api\AdminCategoryController;
 use App\Http\Controllers\Api\AdminProductController;
 use App\Http\Controllers\Api\AdminWantedItemController;
 use App\Http\Controllers\Api\ProductImageController;
+use App\Http\Controllers\Api\CodProposalController;
+use App\Http\Controllers\Api\NotificationController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
+
+Route::get('/categories', [CategoryController::class, 'index']);
+Route::get('/categories/{category}', [CategoryController::class, 'show']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -62,6 +68,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/messages', [MessageController::class, 'store']);
     Route::get('/messages', [MessageController::class, 'index']);
 
+    // Kesepakatan & Usulan COD
+    Route::get('/cod-proposals', [CodProposalController::class, 'index']);
+    Route::get('/cod-proposals/current', [CodProposalController::class, 'current']);
+    Route::post('/cod-proposals', [CodProposalController::class, 'store']);
+    Route::get('/cod-proposals/{codProposal}', [CodProposalController::class, 'show']);
+    Route::post('/cod-proposals/{codProposal}/accept', [CodProposalController::class, 'accept']);
+    Route::post('/cod-proposals/{codProposal}/reject', [CodProposalController::class, 'reject']);
+    Route::post('/cod-proposals/{codProposal}/cancel', [CodProposalController::class, 'cancel']);
+    Route::post('/cod-proposals/{codProposal}/simulate-payment', [CodProposalController::class, 'simulatePayment']);
+    Route::post('/cod-proposals/{codProposal}/reject-item', [CodProposalController::class, 'rejectItem']);
+    Route::post('/cod-proposals/{codProposal}/complete',[CodProposalController::class, 'complete']);
+
     Route::get('/wanted-items', [WantedItemController::class, 'index']);
     Route::post('/wanted-items', [WantedItemController::class, 'store']);
     Route::get('/wanted-items/{wantedItem}', [WantedItemController::class, 'show']);
@@ -74,5 +92,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/products/{product}/reports', [ReportController::class, 'store']);
     Route::get('/reports', [ReportController::class, 'index']);
     Route::patch('/reports/{report}/status', [ReportController::class, 'updateStatus']);
+
+    // Notifikasi In-App
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy']);
+
     
 });

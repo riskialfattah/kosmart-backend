@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth; // Tambahkan import Auth ini
 
 class AdminAuthController extends Controller
 {
@@ -24,6 +25,7 @@ class AdminAuthController extends Controller
             ->where('role', 'admin')
             ->first();
 
+        // Jika email tidak ketemu, atau password salah
         if (!$admin || !Hash::check($validated['password'], $admin->password)) {
             return back()
                 ->withErrors([
@@ -32,18 +34,24 @@ class AdminAuthController extends Controller
                 ->withInput($request->only('email'));
         }
 
-        $request->session()->put('admin_id', $admin->id);
-        $request->session()->put('admin_name', $admin->name);
+        // --- INI SOLUSINYA ---
+        // Gunakan Auth bawaan Laravel agar dikenali oleh middleware('auth')
+        Auth::login($admin);
+        
+        // Regenerate session untuk keamanan mencegah session fixation
+        $request->session()->regenerate();
 
         return redirect('/admin/dashboard');
     }
 
     public function logout(Request $request)
     {
-        $request->session()->forget([
-            'admin_id',
-            'admin_name',
-        ]);
+        // Gunakan Auth::logout() bawaan Laravel
+        Auth::logout();
+
+        // Hapus semua data sesi dan token untuk keamanan
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect('/admin/login');
     }

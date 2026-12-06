@@ -62,7 +62,7 @@ class AdminProductController extends Controller
             ], 403);
         }
 
-        $product->delete();
+        $product->deleteWithImages();
 
         return response()->json([
             'message' => 'Produk berhasil dihapus',

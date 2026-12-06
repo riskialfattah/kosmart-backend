@@ -96,6 +96,22 @@ class User extends Authenticatable
     /**
      * Attribute casts.
      */
+    /**
+     * Usulan COD yang diajukan user.
+     */
+    public function codProposalsProposed(): HasMany
+    {
+        return $this->hasMany(CodProposal::class, 'proposer_id');
+    }
+
+    /**
+     * Usulan COD yang diterima user.
+     */
+    public function codProposalsReceived(): HasMany
+    {
+        return $this->hasMany(CodProposal::class, 'receiver_id');
+    }
+
     protected function casts(): array
     {
         return [

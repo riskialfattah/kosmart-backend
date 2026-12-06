@@ -72,6 +72,17 @@
             <a href="/admin/categories/create" class="btn-add">+ Tambah Kategori</a>
         </div>
 
+        @if (session('success'))
+            <div style="background: #065f46; color: #d1fae5; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-weight: bold;">
+                {{ session('success') }}
+            </div>
+        @endif
+        @if (session('error'))
+            <div style="background: #991b1b; color: #fee2e2; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-weight: bold;">
+                {{ session('error') }}
+            </div>
+        @endif
+
         <div class="panel">
             <div class="panel-header">
                 <h3>Daftar Kategori</h3>

@@ -94,6 +94,12 @@ class AdminCategoryController extends Controller
             ], 403);
         }
 
+        if ($category->products()->exists()) {
+            return response()->json([
+                'message' => 'Kategori tidak dapat dihapus karena masih memiliki produk.',
+            ], 422);
+        }
+
         $category->delete();
 
         return response()->json([

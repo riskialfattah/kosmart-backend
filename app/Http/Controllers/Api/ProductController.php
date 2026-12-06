@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\Favorite;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -55,6 +56,18 @@ class ProductController extends Controller
             ->latest()
             ->get();
 
+        $user = auth('sanctum')->user() ?? $request->user();
+        $favProductIds = [];
+        if ($user) {
+            $favProductIds = Favorite::where('user_id', $user->id)
+                ->pluck('product_id')
+                ->toArray();
+        }
+
+        $products->each(function ($product) use ($favProductIds) {
+            $product->is_favorite = in_array($product->id, $favProductIds);
+        });
+
         return response()->json([
             'products' => $products,
         ]);
@@ -84,6 +97,11 @@ class ProductController extends Controller
             'images:id,product_id,image'
         ]);
 
+        $user = auth('sanctum')->user() ?? request()->user();
+        $product->is_favorite = $user
+            ? Favorite::where('user_id', $user->id)->where('product_id', $product->id)->exists()
+            : false;
+
         return response()->json([
             'message' => 'Detail produk berhasil diambil',
             'product' => $product,
@@ -92,6 +110,15 @@ class ProductController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->has('condition')) {
+            $cond = $request->input('condition');
+            if ($cond === 'bekas_seperti_baru') {
+                $request->merge(['condition' => 'bekas_baik']);
+            } elseif ($cond === 'bekas_layak_pakai') {
+                $request->merge(['condition' => 'bekas_layak']);
+            }
+        }
+
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:150',
@@ -99,6 +126,8 @@ class ProductController extends Controller
             'condition' => 'required|in:baru,bekas_baik,bekas_layak',
             'description' => 'nullable|string',
             'location' => 'nullable|string|max:150',
+            'images' => 'nullable|array|max:4',
+            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $product = Product::create([
@@ -111,12 +140,29 @@ class ProductController extends Controller
             'location' => $validated['location'] ?? null,
             'status' => 'available',
         ]);
+            if ($request->hasFile('images')) {
+            // Karena kita pakai array foto (maks 4 di desain UI)
+            foreach ($request->file('images') as $imageFile) {
+                // Simpan ke storage/app/public/products
+                $path = $imageFile->store('products', 'public');
+                
+                // Simpan ke database (tabel product_images)
+                $product->images()->create([
+                    'image' => $path
+                ]);
+            }
+        }
 
         $product->load([
             'user:id,name,phone,location',
             'category:id,name',
             'images:id,product_id,image'
         ]);
+
+        $user = auth('sanctum')->user() ?? request()->user();
+        $product->is_favorite = $user
+            ? Favorite::where('user_id', $user->id)->where('product_id', $product->id)->exists()
+            : false;
 
         return response()->json([
             'message' => 'Produk berhasil ditambahkan',
@@ -134,6 +180,21 @@ class ProductController extends Controller
             ], 403);
         }
 
+        if ($product->status === 'sold') {
+            return response()->json([
+                'message' => 'Produk yang sudah berstatus terjual (sold) tidak dapat diubah.',
+            ], 422);
+        }
+
+        if ($request->has('condition')) {
+            $cond = $request->input('condition');
+            if ($cond === 'bekas_seperti_baru') {
+                $request->merge(['condition' => 'bekas_baik']);
+            } elseif ($cond === 'bekas_layak_pakai') {
+                $request->merge(['condition' => 'bekas_layak']);
+            }
+        }
+
         $validated = $request->validate([
             'category_id' => 'required|exists:categories,id',
             'name' => 'required|string|max:150',
@@ -141,6 +202,8 @@ class ProductController extends Controller
             'condition' => 'required|in:baru,bekas_baik,bekas_layak',
             'description' => 'nullable|string',
             'location' => 'nullable|string|max:150',
+            'images' => 'nullable|array|max:4',
+            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         $product->update($validated);
@@ -150,6 +213,11 @@ class ProductController extends Controller
             'category:id,name',
             'images:id,product_id,image'
         ]);
+
+        $user = auth('sanctum')->user() ?? request()->user();
+        $product->is_favorite = $user
+            ? Favorite::where('user_id', $user->id)->where('product_id', $product->id)->exists()
+            : false;
 
         return response()->json([
             'message' => 'Produk berhasil diperbarui',
@@ -167,7 +235,7 @@ class ProductController extends Controller
             ], 403);
         }
 
-        $product->delete();
+        $product->deleteWithImages();
 
         return response()->json([
             'message' => 'Produk berhasil dihapus',
@@ -190,9 +258,19 @@ class ProductController extends Controller
             ], 400);
         }
 
-        $product->update([
-            'status' => 'sold',
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($product) {
+            $lockedProduct = Product::whereKey($product->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedProduct->update([
+                'status' => 'sold',
+            ]);
+
+            \App\Models\CodProposal::where('product_id', $lockedProduct->id)
+                ->whereIn('status', ['pending', 'accepted'])
+                ->update(['status' => 'cancelled']);
+        });
 
         return response()->json([
             'message' => 'Produk berhasil ditandai sebagai terjual',

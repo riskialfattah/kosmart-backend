@@ -20,8 +20,17 @@ class WantedItemController extends Controller
         ]);
     }
 
-        public function store(Request $request)
+    public function store(Request $request)
     {
+        if ($request->has('condition')) {
+            $cond = $request->input('condition');
+            if ($cond === 'bekas_seperti_baru') {
+                $request->merge(['condition' => 'bekas_baik']);
+            } elseif ($cond === 'bekas_layak_pakai') {
+                $request->merge(['condition' => 'bekas_layak']);
+            }
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:150',
             'budget' => 'required|numeric|min:0',
@@ -48,7 +57,7 @@ class WantedItemController extends Controller
         ], 201);
     }
 
-        public function update(Request $request, WantedItem $wantedItem)
+    public function update(Request $request, WantedItem $wantedItem)
     {
         $user = $request->user();
 
@@ -56,6 +65,15 @@ class WantedItemController extends Controller
             return response()->json([
                 'message' => 'Anda tidak memiliki izin untuk mengubah posting ini.',
             ], 403);
+        }
+
+        if ($request->has('condition')) {
+            $cond = $request->input('condition');
+            if ($cond === 'bekas_seperti_baru') {
+                $request->merge(['condition' => 'bekas_baik']);
+            } elseif ($cond === 'bekas_layak_pakai') {
+                $request->merge(['condition' => 'bekas_layak']);
+            }
         }
 
         $validated = $request->validate([
@@ -77,7 +95,7 @@ class WantedItemController extends Controller
         ]);
     }
 
-        public function destroy(Request $request, WantedItem $wantedItem)
+    public function destroy(Request $request, WantedItem $wantedItem)
     {
         $user = $request->user();
 
@@ -94,7 +112,7 @@ class WantedItemController extends Controller
         ]);
     }
 
-        public function show(WantedItem $wantedItem)
+    public function show(WantedItem $wantedItem)
     {
         $wantedItem->load('user');
 

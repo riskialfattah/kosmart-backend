@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductImage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProductImageController extends Controller
@@ -42,17 +43,28 @@ class ProductImageController extends Controller
         $user = $request->user();
 
         if (
-            $productImage->product->user_id !== $user->id
-            && $user->role !== 'admin'
+            $productImage->product &&
+            $productImage->product->user_id !== $user->id &&
+            $user->role !== 'admin'
         ) {
             return response()->json([
                 'message' => 'Anda tidak memiliki izin untuk menghapus gambar ini.',
             ], 403);
         }
 
-        Storage::disk('public')->delete($productImage->image);
+        $imagePath = $productImage->image;
 
-        $productImage->delete();
+        DB::transaction(function () use ($productImage) {
+            $productImage->delete();
+        });
+
+        // Hapus file fisik secara aman hanya jika tidak lagi digunakan oleh produk/gambar lain
+        if (!empty($imagePath)) {
+            $isStillUsed = ProductImage::where('image', $imagePath)->exists();
+            if (!$isStillUsed && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
+        }
 
         return response()->json([
             'message' => 'Gambar produk berhasil dihapus',

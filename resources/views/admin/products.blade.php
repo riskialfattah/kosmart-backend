@@ -111,11 +111,20 @@
                                 <span class="badge badge-sold">Terjual</span>
                             @endif
                         </td>
-                        <td>
-                            <a href="/admin/products/{{ $product->id }}" style="color: #ff3b30; text-decoration: none; font-weight: bold;">
-                                Detail
-                            </a>
-                        </td>
+                            <td>
+                                <!-- Tombol Detail yang sudah kamu buat sebelumnya -->
+                                <a href="/admin/products/{{ $product->id }}" style="color: #9ca3af; text-decoration: none; margin-right: 10px;">Detail</a>
+                                
+                                <!-- Tambahan Tombol Edit -->
+                                <a href="/admin/products/{{ $product->id }}/edit" style="color: #3b82f6; text-decoration: none; margin-right: 10px;">Edit</a>
+                                
+                                <!-- Tambahan Tombol Hapus -->
+                                <form action="/admin/products/{{ $product->id }}" method="POST" style="display:inline;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" style="color: #ff3b30; background:none; border:none; cursor:pointer; font-weight:bold;" onclick="return confirm('Yakin ingin menghapus produk ini?')">Hapus</button>
+                                </form>
+                            </td>
                     </tr>
                 @empty
                     <tr>
